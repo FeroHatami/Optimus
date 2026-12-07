@@ -1,5 +1,9 @@
 # Optimus
 
+![Optimus demo: the live factory and the three challenges, running by itself](demo/optimus-demo.gif)
+
+The demo run, sped up 2.5x. Full video with sound: [demo/optimus-demo-v1.mp4](demo/optimus-demo-v1.mp4). Everything shown is a simulation with invented data.
+
 One record per robot cell, used from the first enquiry to the hundredth stop. It solves the three Robotics challenges as one product:
 
 1. **Enquiry to concept**: reads a customer enquiry, asks back what is missing, computes a feasible cell (robot, gripper, layout) with every check shown, and a named engineer releases it.
