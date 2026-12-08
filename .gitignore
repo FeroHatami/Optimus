@@ -3,3 +3,4 @@ data/runtime/
 node_modules/
 coverage/
 .DS_Store
+demo/cell-passport-demo.mp4

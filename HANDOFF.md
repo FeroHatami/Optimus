@@ -38,7 +38,7 @@ One app for the three Robotics challenges on one shared factory simulation. Node
 - `ui/factory3d.js`: factory and conveyor (`beltLine`, forward-only belt). `ui/trim3d.js`: cell, robot, bumper, fence, tool effects (`window.T3` for debugging).
 - `ui/challenges.js`: order screen and night shift. `ui/concept-rail.js` + `ui/enquiry.js`: enquiry chat for the KUKA cell. `ui/app.js`: navigation, panels, Demo runner. `ui/style.css`.
 - `reader/local-model.mjs`: optional reader (Claude API if `ANTHROPIC_API_KEY` is set, else local llama-server, else none).
-- `demo/`: `optimus-demo-v1.mp4` (92 s), `optimus-demo.gif` (README loop), `cell-passport-demo.mp4` (older, old name).
+- `demo/`: `optimus-demo-v1.mp4` (92 s), `optimus-demo.gif` (README loop). The older `cell-passport-demo.mp4` stays local only (ignored by git).
 
 **Added 8 Dec 2026 (repository check for the prize)**
 - `docs/SOLUTIONS.md`: every requirement of the three briefs with code, test and status (some are "Partly", stated openly).
@@ -68,7 +68,6 @@ One app for the three Robotics challenges on one shared factory simulation. Node
 
 **Possible next steps**
 - Re-run the Demo and re-record the video and README clip with the current look.
-- Rename or remove `demo/cell-passport-demo.mp4` (59 MB, old name).
 - Check KUKA figures against datasheets.
 
 ## 2. world-sim-agent (`APP/world-sim-agent`)
@@ -83,5 +82,5 @@ One app for the three Robotics challenges on one shared factory simulation. Node
 
 ## Where the longer notes are
 
-- `APP/robot-cell-app/README.md`: full detail and history of Optimus.
+- `APP/robot-cell-app/README.md` (overview), `docs/SOLUTIONS.md` (requirement by requirement), `docs/DETAILS.md` (full detail and history).
 - Session notes (may be cleaned up by the app): `~/Library/Application Support/Claude/side-session-notes/local_a425137f-3444-40a0-a890-fdeac41260fb/` with `robot-cell-app-handover.md` and `world-sim-agent-handover.md`. Their content is condensed above.
