@@ -89,4 +89,4 @@ Node 20 or newer. No install step: the app has no dependencies (three.js for the
 - **Scripted**: the night shift story in the interface (alarm on the CNC machine). No agents run behind it.
 - **Not solved**: no real controller, robot, CNC or ERP is connected; no vendor program export (KRL, G-code); reach is a sphere with an inner limit, not full kinematics; challenge 3 knows one machine type. The full list is at the end of [docs/SOLUTIONS.md](docs/SOLUTIONS.md#what-is-not-solved).
 
-Licence: MIT, see [LICENSE](LICENSE).
+Copyright (c) 2026 FeroHatami. All rights reserved, see [LICENSE](LICENSE). The three.js files in `ui/vendor/` are MIT-licensed by their authors.

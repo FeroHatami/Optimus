@@ -1,0 +1,22 @@
+Copyright (c) 2026 FeroHatami. All rights reserved.
+
+Optimus (this repository: source code, data files, documentation, pictures
+and videos) is the work of FeroHatami.
+
+You may view and read this repository, and run it locally to evaluate it.
+No other permission is granted: you may not copy, modify, redistribute,
+sublicense or sell it, in whole or in part, without prior written permission
+from the copyright holder.
+
+Third-party code: the files in ui/vendor/ are three.js, copyright its
+authors, used under the MIT License (see ui/vendor/LICENSE). They are not
+covered by the notice above.
+
+A copy of Optimus was submitted to the AI Hackathon Reply (December 2026) in
+the repository github.com/maikers-community/robotics-challenges-1-2-3, which
+carries the MIT License chosen by the organisers. That licence applies to
+that copy only.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
