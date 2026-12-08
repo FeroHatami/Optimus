@@ -17,7 +17,7 @@ One app for the three Robotics challenges on one shared factory simulation. Node
 
 **Run**
 - `npm start` then http://localhost:4173 (preview config `cell-passport` in `.claude/launch.json` at the project root)
-- `LOCAL_MODEL_OFF=1 npm test` gives 77 passing tests, all offline
+- `npm test` gives 97 passing tests, all offline (`npm run coverage`, `npm run night`, `npm run demo`)
 - Works without any key or model
 
 **Screens (header)**
@@ -39,6 +39,12 @@ One app for the three Robotics challenges on one shared factory simulation. Node
 - `ui/challenges.js`: order screen and night shift. `ui/concept-rail.js` + `ui/enquiry.js`: enquiry chat for the KUKA cell. `ui/app.js`: navigation, panels, Demo runner. `ui/style.css`.
 - `reader/local-model.mjs`: optional reader (Claude API if `ANTHROPIC_API_KEY` is set, else local llama-server, else none).
 - `demo/`: `optimus-demo-v1.mp4` (92 s), `optimus-demo.gif` (README loop), `cell-passport-demo.mp4` (older, old name).
+
+**Added 8 Dec 2026 (repository check for the prize)**
+- `docs/SOLUTIONS.md`: every requirement of the three briefs with code, test and status (some are "Partly", stated openly).
+- `night/shift.mjs` + `GET /api/night` + table on the Night shift screen: recorded stops replayed as night stops, with/without downtime and error rate. Computed, on invented history.
+- `server.mjs`: exports `handle`/`start`, security headers with a hashed import map, 405/413/400 answers; `test/server.test.mjs`, `test/night.test.mjs`.
+- `.github/workflows/test.yml` (pushing it needs a token with the `workflow` scope), `.env.example`, wider `.gitignore`.
 
 **Key and data flow**
 - The Anthropic key is only in `APP/robot-cell-app/.env` (mode 600, in `.gitignore`, not in the repo). Never print it. Credits end 11 Dec 2026.

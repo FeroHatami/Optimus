@@ -127,6 +127,17 @@ export function makeChallenges({ h, tag, toast, T3, render }) {
     return h('div', { class: 'tp' }, h('div', { class: 'tp-h' }, h('b', {}, 'Agents for the night shift'), h('span', {}, s ? `${s.at} · ${AGENTS[s.who][0]}` : 'all quiet')),
       sv('svg', { viewBox: '0 0 900 305', class: 'tp-svg' }, Object.entries(EDGES).map(([k, d]) => sv('path', { d, class: 'tp-e' + (eOn.has(k) ? ' on' : '') })), sv('text', { x: 744, y: 221, class: 'rl', 'text-anchor': 'start' }, 'machine network'), Object.keys(POS).map(node)));
   }
+  // The computed part of challenge 3: night/shift.mjs replays the recorded stops with the stop engine (GET /api/night).
+  let replay = null;
+  function measured() {
+    if (replay === null) { replay = false; fetch('/api/night').then(r => r.json()).then(j => { replay = Array.isArray(j) ? j : false; render(); }).catch(() => {}); }
+    if (!replay) return [];
+    const o = replay[0].outcome, e = replay[0].error_rate, n = v => Math.round(v).toLocaleString('en');
+    return [h('h2', {}, 'Measured on the recorded stops', h('small', {}, `${replay[0].stops} stops of the palletising cell, each diagnosed only from the stops before it`)),
+      h('table', {}, h('tr', {}, ['Watch every', 'Standing without', 'Standing with', 'Saved'].map(t => h('th', {}, t))),
+        replay.map(x => h('tr', {}, h('td', {}, x.interval_min + ' min'), h('td', {}, n(x.downtime_min.without) + ' min'), h('td', {}, n(x.downtime_min.with) + ' min'), h('td', {}, h('b', {}, x.downtime_min.saved_pct + ' %'))))),
+      h('p', { class: 'dim' }, `${o.fixed_by_operator} fixed by the operator with the computed steps, ${o.handed_to_technician_rightly} handed to a technician, ${o.wrong_fix} wrong fixes (${e.wrong_fix_pct_of_fixes} % of the fixes tried). Computed by the stop engine on invented history; "without" assumes the cell stands until 06:00. Nothing is restarted without a person.`)];
+  }
   function panelNight() {
     const i = N.i, s = STEPS[i], now = s ? T(...s.at.split(':').map(Number)) : T(1, 30), span = NIGHT[1] - NIGHT[0], pc = m => ((m - NIGHT[0]) / span * 100).toFixed(2) + '%';
     const down = CNC_DOWN(i), status = { kuka: ['Finishing pieces on the line', 1], cnc: i < 0 ? ['Milling hinge plates HP-3', 1] : down ? ['Stopped · alarm 4062', 0] : i === 5 ? ['Restarted · half feed', 1] : ['Milling hinge plates · program v2', 1], autoclave: [now < T(1, 40) ? 'Loading batch 2' : 'Curing batch 2', 1], agv: ['Waiting', 1] };
@@ -144,6 +155,7 @@ export function makeChallenges({ h, tag, toast, T3, render }) {
         k <= i ? [h('p', {}, x.text), x.detail ? h('table', {}, x.detail.map(([a, b]) => h('tr', {}, h('td', { class: 'dim' }, a), h('td', {}, b)))) : null,
           x.code ? h('pre', {}, x.code.map(([op, l]) => h('span', { class: op === '+' ? 'add' : 'del' }, `${op} ${l}\n`))) : null,
           x.checks ? h('div', { class: 'cm-checks' }, x.checks.map(([a, b]) => h('div', { class: 'ok' }, h('b', {}, '✓ ' + a), h('span', {}, b)))) : null] : null)))),
+      ...measured(),
       h('p', { class: 'dim' }, 'A scripted demonstration in the interface: no agents run behind it yet. Schedule, alarm code, program and measurements are invented. Outside the night limits the agents would stop and wait for a person.')];
   }
   const modify = stage => stage === 'night' ? (st => CNC_DOWN(N.i) ? cncStopped(st, 'Stopped · alarm 4062') : st) : stage === 'command' ? (st => operatorState(st, C.job, C.done)) : null;

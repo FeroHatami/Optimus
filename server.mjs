@@ -1,12 +1,13 @@
 // Optimus: local server. Serves the interface from ui/ and a small JSON API over service.mjs.
 // No dependencies; runs offline. node server.mjs [port]
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import http from 'node:http'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import * as S from './service.mjs';
 import { ROOT, DATA, readText } from './cell-model/data.mjs';
 import { loadState, saveState } from './cell-model/cell.mjs';
 import { catalogue } from './stops/diagnose.mjs';
 import { modelStatus } from './reader/local-model.mjs';
 import { trimView, trimProposal, trimRelease, trimRead } from './trim/service.mjs';
+import { replayNights, morningReport } from './night/shift.mjs';
 
 const PORT = Number(process.argv[2] || process.env.PORT || 4173), CELL = 'cell-001';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -60,17 +61,47 @@ const api = {
   'POST /api/trim/read': b => trimRead(b.text),
   'POST /api/trim/propose': b => trimProposal(b.part),
   'POST /api/trim/release': b => trimRelease(b.part, { by: b.by }),
+  'GET /api/night': (_, q) => q.get('interval') ? replayNights({ intervalMin: Number(q.get('interval')) }) : morningReport(),
   'POST /api/reset': () => { saveState({ cells: {}, stops: {}, learned_causes: {}, seq: 0 }); return { ok: true }; },
 };
-http.createServer((req, res) => {
+// Headers on every response: the page loads only its own scripts and styles, and is never framed or sniffed.
+// The one inline script, the import map for the vendored three.js, is allowed by its hash and nothing else inline is.
+const UI = path.join(ROOT, 'ui');
+const importMap = /<script type="importmap">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(UI, 'index.html'), 'utf8'))?.[1] ?? '';
+const SECURITY = {
+  'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
+  'content-security-policy': `default-src 'self'; script-src 'self' 'sha256-${crypto.createHash('sha256').update(importMap).digest('base64')}'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`,
+};
+const MAX_BODY = 2e6; // bytes; larger requests are refused with 413
+const ROUTES = new Set(Object.keys(api).map(k => k.split(' ')[1]));
+
+/** The request handler, exported so the tests can run it on a free port without touching the demo state. */
+export function handle(req, res) {
   const url = new URL(req.url, 'http://x'), key = `${req.method} ${url.pathname}`;
-  const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
+  const send = (code, body, type = 'application/json', extra = {}) => {
+    res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...SECURITY, ...extra });
+    res.end(type === 'application/json' ? JSON.stringify(body) : body);
+  };
   if (api[key]) {
-    let raw = ''; req.on('data', d => { raw += d; if (raw.length > 2e6) req.destroy(); });
-    req.on('end', async () => { try { send(200, (await api[key](raw ? JSON.parse(raw) : {})) ?? {}); } catch (e) { send(400, { error: e.message }); } });
+    const chunks = []; let size = 0, tooBig = false;
+    req.on('data', d => { size += d.length; if (size > MAX_BODY) tooBig = true; else chunks.push(d); });
+    req.on('end', async () => {
+      if (tooBig) return send(413, { error: 'request body too large' });
+      let body = {};
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (raw) { try { body = JSON.parse(raw); } catch { return send(400, { error: 'request body is not valid JSON' }); } }
+      if (body === null || typeof body !== 'object' || Array.isArray(body)) return send(400, { error: 'request body must be a JSON object' });
+      try { send(200, (await api[key](body, url.searchParams)) ?? {}); } catch (e) { send(400, { error: e.message }); }
+    });
     return;
   }
-  const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1), file = path.join(ROOT, 'ui', path.normalize(rel));
-  if (!file.startsWith(path.join(ROOT, 'ui')) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(404, 'not found', 'text/plain');
-  send(200, fs.readFileSync(file), MIME[path.extname(file)] || 'application/octet-stream');
-}).listen(PORT, '127.0.0.1', () => console.log(`Optimus running at http://localhost:${PORT}`));
+  if (ROUTES.has(url.pathname)) return send(405, { error: 'method not allowed' }, 'application/json', { allow: Object.keys(api).filter(k => k.endsWith(' ' + url.pathname)).map(k => k.split(' ')[0]).join(', ') });
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'method not allowed', 'text/plain', { allow: 'GET, HEAD' });
+  const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1), file = path.join(UI, path.normalize(rel));
+  if (!file.startsWith(UI + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(404, 'not found', 'text/plain');
+  send(200, req.method === 'HEAD' ? '' : fs.readFileSync(file), MIME[path.extname(file)] || 'application/octet-stream');
+}
+/** Starts the server on the loopback address only; it is a local tool and is never reachable from the network. */
+export const start = (port = PORT) => http.createServer(handle).listen(port, '127.0.0.1');
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start().on('listening', () => console.log(`Optimus running at http://localhost:${PORT}`));
